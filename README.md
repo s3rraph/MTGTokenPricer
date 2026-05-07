@@ -1,7 +1,7 @@
 # MTG Token Pricer
 
-A small desktop GUI for browsing Magic: The Gathering token cards by set
-and seeing their TCGplayer prices.
+A small desktop GUI for browsing Magic: The Gathering token cards and
+Art Series cards by set, and seeing their TCGplayer prices.
 
 Powered by the free [Open TCG API](https://tcgtracking.com/tcgapi/) — no
 account or API key required.
@@ -13,7 +13,11 @@ account or API key required.
   Linux, install your distro's `python3-tk` package)
 - An internet connection on first run, and any time the cache expires
 
-No third-party packages — the app only uses the Python standard library.
+### Optional
+
+- [Pillow](https://pillow.readthedocs.io/) (`pip install Pillow`) — to
+  display card images in the right-hand panel. The app runs fine
+  without it; the image area will just show a hint to install it.
 
 ## Running
 
@@ -40,15 +44,27 @@ The app opens with a **Sets** window:
 4. Select a set and either click **Load tokens**, double-click the row,
    or press **Enter**.
 
-A **Tokens** window opens for that set:
+A **Cards** window opens for that set:
 
-- The table lists every token product in the set (cards with rarity
-  `T`) with TCGplayer Normal and Foil prices — *Market* and *Low*.
+- The table on the left lists every supplementary product in the set —
+  tokens (rarity `T`) for regular sets, or art cards (rarity `S`) for
+  "Art Series:" sets — with TCGplayer Normal and Foil prices —
+  *Market* and *Low*.
+- The right-hand panel shows the card image for the currently selected
+  token. Drag the divider to resize either side. Requires Pillow (see
+  Optional requirements above).
+- For double-sided tokens, a **Flip** button appears below the image
+  once the back face has been located. Click it to swap between Front
+  and Back. The back image is sourced from Scryfall and cached locally
+  on first lookup.
 - Click any column heading to sort. The default is *Market* high to low.
   Rows with no price are pinned to the bottom in either direction.
-- The **Show** dropdown filters by face count: *Both*, *Single-sided*,
-  or *Double-sided*. Double-faced tokens are detected by the standard
-  ` // ` separator in the card name.
+- The **Show** dropdown adapts to the set type:
+  - For token sets: *Both*, *Single-sided*, *Double-sided*. Double-faced
+    tokens are detected by the standard ` // ` separator in the card
+    name.
+  - For Art Series sets: *Both*, *Gold-stamped*, *Regular*. Gold-stamped
+    art cards are detected by the "Gold-Stamped Signature" suffix.
 - The **Refresh** button re-fetches that set's product and pricing data
   from the API, ignoring the cache.
 
@@ -66,6 +82,7 @@ until they exceed their time-to-live:
 | Set list    | 1 day     | New sets are released a few times a year. |
 | Set products | 30 days   | Card lists for a set rarely change.       |
 | Set pricing | 12 hours  | Refreshed twice a day by default.         |
+| Card images | forever   | Image content for a product never changes. |
 
 The status bar shows the age of the cached data, e.g. `pricing 3h ago`.
 Click **Refresh** in a tokens window to bypass the cache for that set.
@@ -79,9 +96,10 @@ To wipe everything, just delete the `cache/` folder.
 ## Limitations
 
 - MTG only. The app hard-codes the API's MTG category.
-- "Tokens" means cards the API marks with rarity `T` — this includes
-  emblems, double-sided tokens, and theme cards along with traditional
-  creature tokens.
+- "Cards" here means supplementary products: rarity `T` (tokens,
+  emblems, double-sided tokens, theme cards) for regular sets, and
+  rarity `S` (Art Series cards) for the dedicated Art Series sets.
+  Regular playable cards are intentionally excluded.
 - Prices come from the `tcg` block of the API (Normal and Foil, market
   and low). The API also returns a Manapool price; the app does not
   display it.
