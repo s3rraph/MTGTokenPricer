@@ -111,10 +111,12 @@ def merge_tokens_with_prices(products: list[dict], prices: dict) -> list[dict]:
         tcg = price_entry.get("tcg", {}) if isinstance(price_entry, dict) else {}
         normal = tcg.get("Normal", {}) or {}
         foil = tcg.get("Foil", {}) or {}
+        name = p.get("name", "")
         rows.append({
             "id": p.get("id"),
-            "name": p.get("name", ""),
+            "name": name,
             "number": p.get("number", ""),
+            "double_sided": " // " in name,
             "market": normal.get("market"),
             "low": normal.get("low"),
             "foil_market": foil.get("market"),
@@ -321,6 +323,8 @@ class TokensWindow(tk.Toplevel):
         ("foil_low", "Foil Low", 90, "e", "number"),
     ]
 
+    FACE_FILTERS = ("Both", "Single-sided", "Double-sided")
+
     def __init__(self, parent, set_obj: dict):
         super().__init__(parent)
         self.set_obj = set_obj
@@ -329,6 +333,7 @@ class TokensWindow(tk.Toplevel):
         self.title(f"Tokens — {self.set_name}")
         self.geometry("820x520")
         self.minsize(600, 360)
+        self.all_rows: list[dict] = []
 
         self._build_ui()
         self._load_async(force_refresh=False)
@@ -341,6 +346,15 @@ class TokensWindow(tk.Toplevel):
         abbr = self.set_obj.get("abbreviation")
         if abbr:
             ttk.Label(top, text=f"({abbr})", foreground="#666").pack(side="left", padx=(4, 0))
+
+        ttk.Label(top, text="Show:").pack(side="left", padx=(16, 4))
+        self.face_var = tk.StringVar(value=self.FACE_FILTERS[0])
+        face_combo = ttk.Combobox(
+            top, textvariable=self.face_var, values=self.FACE_FILTERS,
+            state="readonly", width=14,
+        )
+        face_combo.pack(side="left")
+        face_combo.bind("<<ComboboxSelected>>", lambda e: self._apply_filter())
 
         self.refresh_btn = ttk.Button(top, text="Refresh", command=lambda: self._load_async(force_refresh=True))
         self.refresh_btn.pack(side="right")
@@ -389,7 +403,21 @@ class TokensWindow(tk.Toplevel):
 
     def _on_loaded(self, rows: list[dict], pricing_age: float | None):
         self.refresh_btn.configure(state="normal")
-        self.status_var.set(f"{len(rows)} token(s) — pricing {fmt_age(pricing_age)}")
+        self.all_rows = rows
+        self.pricing_age = pricing_age
+        self._apply_filter()
+
+    def _apply_filter(self):
+        mode = self.face_var.get()
+        if mode == "Single-sided":
+            rows = [r for r in self.all_rows if not r.get("double_sided")]
+        elif mode == "Double-sided":
+            rows = [r for r in self.all_rows if r.get("double_sided")]
+        else:
+            rows = list(self.all_rows)
+        self.status_var.set(
+            f"{len(rows)} of {len(self.all_rows)} token(s) — pricing {fmt_age(self.pricing_age)}"
+        )
         self.tree.set_rows(rows)
 
 
